@@ -318,6 +318,12 @@ export const payments = pgTable("payments", {
   createdAt: created(),
 });
 
+// Key/value store for runtime settings (e.g. an auto-generated session secret)
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 // ── Relations (for db.query.*.findMany({ with: … })) ───────────────────
 export const organisationsRelations = relations(organisations, ({ many }) => ({
   members: many(orgMembers), series: many(series), events: many(events), codes: many(discountCodes), payments: many(payments),
