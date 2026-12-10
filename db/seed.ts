@@ -12,6 +12,7 @@ import { Pool } from "pg";
 import bcrypt from "bcryptjs";
 import { eq, inArray } from "drizzle-orm";
 import * as s from "./schema";
+import { SERIES_BRAND, EVENT_IMAGES } from "./brand";
 
 if (existsSync(".env")) {
   for (const line of readFileSync(".env", "utf8").split("\n")) {
@@ -424,7 +425,7 @@ const SERIES = [
   { slug: "mayhem", name: "Mayhem", tagline: "Same-sex pairs & fours · Coventry", accent: "#A259FF", sort: 2 },
   { slug: "rep-it-out", name: "Rep It Out", tagline: "Same-sex pairs · EIS Sheffield", accent: "#2ED3A0", sort: 3 },
   { slug: "winter-soldiers", name: "Winter Soldiers", tagline: "Mixed pairs, mixed & same-sex fours · Coventry", accent: "#7FD4F5", sort: 4 },
-  { slug: "graft-hybrid", name: "GRAFT Hybrid", tagline: "Pairs hybrid racing · Halifax and on tour", accent: "#FF5A1F", sort: 5 },
+  { slug: "graft-hybrid", name: "GRAFT Hybrid", tagline: "Pairs hybrid racing · Halifax and on tour", accent: "#F26A21", sort: 5 },
 ];
 
 // Qualifier → finals invitation bands. Placeholder numbers: GRAFT confirms qualifying numbers
@@ -469,7 +470,7 @@ const INVITE_RULES: { from: string; to: string; bands: [string, string, number, 
 // ── Insert helpers ──────────────────────────────────────────────────────
 async function insertEvent(orgId: string, seriesId: string | null, e: EventIn) {
   const { divisions, workouts, faqs, schedule, ...ev } = e;
-  const [row] = await db.insert(s.events).values({ ...ev, orgId, seriesId }).returning();
+  const [row] = await db.insert(s.events).values({ ...ev, orgId, seriesId, heroImageUrl: ev.heroImageUrl ?? EVENT_IMAGES[ev.slug] ?? null }).returning();
   const divRows = divisions.length ? await db.insert(s.divisions).values(divisions.map((d) => ({ ...d, eventId: row.id }))).returning() : [];
   if (workouts?.length) await db.insert(s.workouts).values(workouts.map((w) => ({ ...w, eventId: row.id })));
   if (faqs?.length) await db.insert(s.faqs).values(faqs.map(([q, a], i) => ({ eventId: row.id, question: q, answer: a, sort: i })));
@@ -516,7 +517,7 @@ async function main() {
   if (oldEvents.length) await db.delete(s.events).where(inArray(s.events.id, oldEvents.map((e) => e.id)));
   await db.delete(s.series).where(eq(s.series.orgId, org.id));
 
-  const seriesRows = await db.insert(s.series).values(SERIES.map((x) => ({ ...x, orgId: org!.id }))).returning();
+  const seriesRows = await db.insert(s.series).values(SERIES.map((x) => ({ ...x, orgId: org!.id, ...(SERIES_BRAND[x.slug] ?? {}) }))).returning();
   const cal = calendar();
   const bySlug = new Map<string, { event: typeof s.events.$inferSelect; divisions: (typeof s.divisions.$inferSelect)[] }>();
   for (const [seriesSlug, evs] of Object.entries(cal)) {

@@ -98,6 +98,8 @@ export const series = pgTable("series", {
   tagline: text("tagline"),
   description: text("description"),
   accent: text("accent").notNull().default("#FF5A1F"),
+  imageUrl: text("image_url"),
+  logoUrl: text("logo_url"),
   sort: integer("sort").notNull().default(0),
 });
 
@@ -122,6 +124,7 @@ export const events = pgTable("events", {
   summary: text("summary"),
   description: text("description"),
   heroImageUrl: text("hero_image_url"),
+  logoUrl: text("logo_url"),
   refundPolicy: text("refund_policy").notNull().default("Ticket purchases are final and non-refundable. We advise adding ticket insurance."),
   waiverText: text("waiver_text"),
   scoringMethod: scoringMethodEnum("scoring_method").notNull().default("RANK_POINTS"),

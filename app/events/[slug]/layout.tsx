@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import { eventImage } from "@/components/event-card";
 import { notFound } from "next/navigation";
 import { getEventBySlug } from "@/lib/queries";
 import { currentUser, canAdminOrg } from "@/lib/auth";
@@ -22,7 +24,7 @@ export default async function EventLayout({ children, params }: { children: Reac
   const isAdmin = !!user && (await canAdminOrg(user, e.orgId));
   if (e.status === "DRAFT" && !isAdmin) notFound();
 
-  const accent = e.series?.accent ?? e.org.brandColor ?? "#FF5A1F";
+  const accent = e.series?.accent ?? e.org.brandColor ?? "#2F91F5";
   const st = regState(e);
   const prices = e.divisions.map((d) => d.pricePence).filter((p) => p > 0);
   const min = prices.length ? Math.min(...prices) : 0, max = prices.length ? Math.max(...prices) : 0;
@@ -38,10 +40,18 @@ export default async function EventLayout({ children, params }: { children: Reac
   return (
     <div style={{ ["--accent" as string]: accent }}>
       <section className="relative overflow-hidden border-b border-ink-600">
-        <div className="absolute inset-0 opacity-[.07]" style={{ background: `radial-gradient(1200px 400px at 80% 0%, ${accent}, transparent)` }} />
-        <div className="h-1.5 stripe" />
+        <Image src={eventImage(e)} alt="" fill priority sizes="100vw" className="object-cover object-center opacity-55" />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/30" />
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink to-transparent" />
+        <div className="relative h-1.5 stripe" />
         <Container className="relative grid gap-8 py-10 md:grid-cols-[1fr_320px] md:py-14">
-          <div>
+          <div className="flex gap-5">
+            {(e.logoUrl || e.series?.logoUrl) && (
+              <div className="relative hidden h-28 w-28 shrink-0 overflow-hidden border border-ink-500 shadow-2xl md:block">
+                <Image src={(e.logoUrl || e.series?.logoUrl)!} alt="" fill sizes="112px" className="object-cover" />
+              </div>
+            )}
+            <div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {e.series && <Link href={`/series/${e.series.slug}`} className="font-mono text-[11px] uppercase tracking-[.18em] accent hover:underline">{e.series.name}</Link>}
               <Chip>{e.kind === "ONLINE_QUALIFIER" ? "Online qualifier" : "In person"}</Chip>
@@ -60,10 +70,11 @@ export default async function EventLayout({ children, params }: { children: Reac
                 <div className="font-semibold">{e.kind === "ONLINE_QUALIFIER" ? "Online — compete from your gym" : [e.venue, e.address, e.city].filter(Boolean).join(", ")}</div>
               </div>
             </div>
-            {isAdmin && <Link href={`/admin/events/${e.id}`} className="btn-ghost btn-sm mt-6">Manage event</Link>}
+            {isAdmin && <Link href={`/admin/events/${e.id}`} className="btn-ghost btn-sm mt-6 bg-ink/50">Manage event</Link>}
+            </div>
           </div>
 
-          <aside className="card self-start p-5">
+          <aside className="card self-start bg-ink-800/90 p-5 backdrop-blur">
             <div className="font-display text-4xl font-black">{prices.length ? (min === max ? money(min) : `${money(min)}–${money(max)}`) : e.entryMode === "INVITE_ONLY" ? "By invitation" : "Free"}</div>
             {e.divisions.some((d) => d.instalmentCount) && <div className="mt-1 text-xs text-chalk-dim">or pay in instalments</div>}
             <div className="mt-3"><Chip tone={st.tone}>{st.label}</Chip></div>
@@ -81,7 +92,7 @@ export default async function EventLayout({ children, params }: { children: Reac
             <p className="mt-4 text-[11px] leading-relaxed text-chalk-mute">{e.refundPolicy}</p>
           </aside>
         </Container>
-        <Container><NavTabs items={tabs} /></Container>
+        <Container className="relative"><NavTabs items={tabs} /></Container>
       </section>
       <Container className="py-8">{children}</Container>
     </div>

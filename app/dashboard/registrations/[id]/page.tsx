@@ -54,7 +54,7 @@ export default async function ManageRegistration({ params, searchParams }: { par
 
   return (
     <Container className="max-w-5xl" >
-      <div style={{ ["--accent" as string]: e.series?.accent ?? "#FF5A1F" }}>
+      <div style={{ ["--accent" as string]: e.series?.accent ?? "#2F91F5" }}>
         <div className="mt-8"><Link href="/dashboard" className="font-mono text-xs uppercase tracking-[.14em] text-chalk-dim hover:text-chalk">← My competitions</Link></div>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6 border-b border-ink-600 pb-6">
           <div>

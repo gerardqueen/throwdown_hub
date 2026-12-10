@@ -15,6 +15,13 @@
       "when": 1796923483114,
       "tag": "0001_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796924788541,
+      "tag": "0002_brand_images",
+      "breakpoints": true
     }
   ]
 }

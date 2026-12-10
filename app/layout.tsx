@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { GRAFT_LOGO } from "@/db/brand";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
 import { Container } from "@/components/ui";
@@ -28,8 +30,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <header className="sticky top-0 z-40 border-b border-ink-600 bg-ink/90 backdrop-blur">
           <Container className="flex h-16 items-center justify-between gap-6">
-            <Link href="/" className="flex items-center gap-2" aria-label="Throwdown Hub home">
+            <Link href="/" className="flex items-center gap-3" aria-label="Throwdown Hub home">
               <Logo />
+              <span className="hidden h-6 w-px bg-ink-500 sm:block" />
+              <Image src={GRAFT_LOGO} alt="GRAFT" width={80} height={24} className="hidden h-5 w-auto opacity-90 sm:block" />
             </Link>
             <nav className="hidden items-center gap-6 text-xs font-bold uppercase tracking-[.12em] text-chalk-dim md:flex">
               <Link href="/events" className="hover:text-chalk">Events</Link>

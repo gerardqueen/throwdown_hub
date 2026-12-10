@@ -33,6 +33,7 @@ function eventFields(fd: FormData) {
     editLockAt: fromLocalInput(str(fd, "editLockAt")),
     venue: str(fd, "venue"), address: str(fd, "address"), city: str(fd, "city"),
     summary: str(fd, "summary"), description: str(fd, "description"),
+    heroImageUrl: str(fd, "heroImageUrl"), logoUrl: str(fd, "logoUrl"),
     refundPolicy: str(fd, "refundPolicy") ?? "Ticket purchases are final and non-refundable.",
     waiverText: str(fd, "waiverText"),
     scoringMethod: (str(fd, "scoringMethod") ?? "RANK_POINTS") as "RANK_POINTS" | "TABLE_POINTS",
@@ -339,7 +340,7 @@ export async function updateOrg(fd: FormData) {
   const orgId = String(fd.get("orgId"));
   await requireOrgAdmin(orgId);
   await db.update(schema.organisations).set({
-    name: str(fd, "name")!, contactEmail: str(fd, "contactEmail")!, brandColor: str(fd, "brandColor") ?? "#FF5A1F",
+    name: str(fd, "name")!, contactEmail: str(fd, "contactEmail")!, brandColor: str(fd, "brandColor") ?? "#2F91F5",
     instagram: str(fd, "instagram")?.replace(/^@/, "") ?? null, website: str(fd, "website"), shopifyDomain: str(fd, "shopifyDomain"),
     gymIncentiveEvery: int(fd, "gymIncentiveEvery") ?? 0,
   }).where(eq(schema.organisations.id, orgId));

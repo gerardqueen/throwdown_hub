@@ -80,7 +80,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {tab === "current" && (current.length ? current.map((r) => {
           const myHeat = r.heatSlots.map((s) => ({ ...s.heat, lane: s.lane })).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
           return (
-            <Link key={r.id} href={`/dashboard/registrations/${r.id}`} className="card group flex flex-wrap items-center justify-between gap-4 p-5 hover:border-chalk-mute" style={{ ["--accent" as string]: r.event.series?.accent ?? "#FF5A1F" }}>
+            <Link key={r.id} href={`/dashboard/registrations/${r.id}`} className="card group flex flex-wrap items-center justify-between gap-4 p-5 hover:border-chalk-mute" style={{ ["--accent" as string]: r.event.series?.accent ?? "#2F91F5" }}>
               <div>
                 <div className="font-mono text-[11px] uppercase tracking-[.14em] accent">{r.event.series?.name ?? "Event"} · {dateRange(r.event.startsAt, r.event.endsAt)}</div>
                 <div className="h-display mt-1 text-3xl">{r.event.name}</div>

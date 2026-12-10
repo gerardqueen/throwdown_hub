@@ -4,6 +4,7 @@ import { Field } from "./ui";
 type Ev = Partial<{
   name: string; slug: string; seriesId: string | null; kind: string; entryMode: string; startsAt: Date; endsAt: Date; regOpensAt: Date | null; regClosesAt: Date | null; editLockAt: Date | null;
   venue: string | null; address: string | null; city: string | null; summary: string | null; description: string | null; refundPolicy: string; waiverText: string | null;
+  heroImageUrl: string | null; logoUrl: string | null;
   scoringMethod: string; lateFeePence: number; appealWindowHours: number; inviteExpiryDays: number; leaderboardPublic: boolean; scoresLocked: boolean;
 }>;
 
@@ -25,6 +26,8 @@ export function EventFormFields({ e = {}, series, showSlug = true }: { e?: Ev; s
       <Field label="Venue"><input name="venue" defaultValue={e.venue ?? ""} className="input" /></Field>
       <Field label="Address / postcode"><input name="address" defaultValue={e.address ?? ""} className="input" /></Field>
       <Field label="Town / city"><input name="city" defaultValue={e.city ?? ""} className="input" /></Field>
+      <Field label="Header image URL" hint="Wide photo for cards and the event page (about 1080×495). Blank = the series image."><input name="heroImageUrl" defaultValue={e.heroImageUrl ?? ""} placeholder="https://…" className="input" /></Field>
+      <Field label="Logo URL" hint="Square logo. Blank = the series logo."><input name="logoUrl" defaultValue={e.logoUrl ?? ""} placeholder="https://…" className="input" /></Field>
       <div className="md:col-span-2"><Field label="Summary (one or two lines)"><input name="summary" defaultValue={e.summary ?? ""} className="input" /></Field></div>
       <div className="md:col-span-2"><Field label="Description" hint="Blank line = new paragraph · '### ' = heading · '- ' = bullet · **bold**"><textarea name="description" defaultValue={e.description ?? ""} rows={12} className="input font-mono text-xs" /></Field></div>
       <div className="md:col-span-2"><Field label="Waiver (athletes must accept)"><textarea name="waiverText" defaultValue={e.waiverText ?? ""} rows={4} className="input" /></Field></div>

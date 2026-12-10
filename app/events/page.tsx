@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Container, PageTitle, Empty } from "@/components/ui";
-import { EventCard } from "@/components/event-card";
+import { EventCard, EventGrid } from "@/components/event-card";
 import { listEvents, listSeries } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +39,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           <input name="q" defaultValue={sp.q} placeholder="Search events or towns" className="input w-56" />
         </form>
       </div>
-      {events.length ? <div className="grid gap-3">{events.map((e) => <EventCard key={e.id} e={e} />)}</div> : <Empty>No events match.</Empty>}
+      {events.length ? <EventGrid>{events.map((e) => <EventCard key={e.id} e={e} />)}</EventGrid> : <Empty>No events match.</Empty>}
     </Container>
   );
 }
