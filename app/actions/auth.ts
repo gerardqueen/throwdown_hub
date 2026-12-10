@@ -43,6 +43,13 @@ export async function signup(fd: FormData) {
   const exists = await db.query.users.findFirst({ where: eq(schema.users.email, parsed.data.email) });
   if (exists) redirect(`/login?error=${encodeURIComponent("You already have an account — log in")}&next=${encodeURIComponent(next)}`);
   const [u] = await db.insert(schema.users).values({ ...parsed.data, passwordHash: await hashPassword(parsed.data.password) }).returning();
+  // The platform owner (ADMIN_EMAIL) becomes superadmin + owner of the home organisation on sign-up
+  const adminEmail = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  if (adminEmail && u.email === adminEmail) {
+    await db.update(schema.users).set({ role: "SUPERADMIN" }).where(eq(schema.users.id, u.id));
+    const home = await db.query.organisations.findFirst({ where: eq(schema.organisations.isHome, true) });
+    if (home) await db.insert(schema.orgMembers).values({ orgId: home.id, userId: u.id, role: "OWNER" }).onConflictDoNothing();
+  }
   // Link any team slots already waiting for this email
   await db.update(schema.teamMembers).set({ userId: u.id }).where(eq(schema.teamMembers.email, u.email));
   await createSession(u.id);

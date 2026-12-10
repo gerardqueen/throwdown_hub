@@ -489,15 +489,24 @@ async function main() {
     }).returning();
   }
 
-  // Admin
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@throwdownhub.local").toLowerCase();
-  const adminPw = process.env.ADMIN_PASSWORD || "change-me-now";
-  let admin = await db.query.users.findFirst({ where: eq(s.users.email, adminEmail) });
-  if (!admin) {
-    [admin] = await db.insert(s.users).values({ email: adminEmail, passwordHash: await bcrypt.hash(adminPw, 10), firstName: "GRAFT", lastName: "Admin", role: "SUPERADMIN" }).returning();
-    console.log(`  admin created: ${adminEmail} / ${adminPw}`);
+  // Admin: only pre-created when ADMIN_PASSWORD is set. Otherwise the owner signs up at /signup
+  // with ADMIN_EMAIL and is made superadmin automatically (they choose their own password).
+  const adminEmail = (process.env.ADMIN_EMAIL || "").toLowerCase();
+  const adminPw = process.env.ADMIN_PASSWORD;
+  if (adminEmail && adminPw) {
+    let admin = await db.query.users.findFirst({ where: eq(s.users.email, adminEmail) });
+    if (!admin) {
+      [admin] = await db.insert(s.users).values({ email: adminEmail, passwordHash: await bcrypt.hash(adminPw, 10), firstName: "GRAFT", lastName: "Admin", role: "SUPERADMIN" }).returning();
+      console.log(`  admin created: ${adminEmail}`);
+    }
+    await db.insert(s.orgMembers).values({ orgId: org.id, userId: admin.id, role: "OWNER" }).onConflictDoNothing();
+  } else if (adminEmail) {
+    const existing = await db.query.users.findFirst({ where: eq(s.users.email, adminEmail) });
+    if (existing) {
+      await db.update(s.users).set({ role: "SUPERADMIN" }).where(eq(s.users.id, existing.id));
+      await db.insert(s.orgMembers).values({ orgId: org.id, userId: existing.id, role: "OWNER" }).onConflictDoNothing();
+    } else console.log(`  no admin yet — sign up at /signup with ${adminEmail} to become the organiser`);
   }
-  await db.insert(s.orgMembers).values({ orgId: org.id, userId: admin.id, role: "OWNER" }).onConflictDoNothing();
 
   // Home gym
   await db.insert(s.gyms).values({ name: "GRAFT Fitness", city: "Sowerby Bridge", country: "United Kingdom" }).onConflictDoNothing();
