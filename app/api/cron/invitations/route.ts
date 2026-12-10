@@ -5,7 +5,7 @@ import { expireStale, runInvitations } from "@/lib/invitations";
 
 export const dynamic = "force-dynamic";
 
-// Runs hourly (vercel.json). Expires unanswered invitations and cascades places down the leaderboard.
+// Runs daily at 06:00 (vercel.json — Vercel Hobby allows daily crons; switch to hourly on Pro). Expires unanswered invitations and cascades places down the leaderboard.
 // Protect with CRON_SECRET: Vercel sends "Authorization: Bearer <CRON_SECRET>".
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
