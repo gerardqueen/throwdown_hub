@@ -63,12 +63,16 @@ export default async function Home() {
         <SectionTitle>The competitions</SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {series.map((s, i) => (
-            <Link key={s.id} href={`/series/${s.slug}`} className="group relative block aspect-[1080/495] overflow-hidden border border-ink-600" style={{ ["--accent" as string]: s.accent }}>
-              {s.imageUrl && <Image src={s.imageUrl} alt={s.name} fill priority={i < 3} sizes="(min-width:1024px) 400px, 50vw" className="object-cover transition duration-500 group-hover:scale-[1.05]" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-4">
-                <div className="h-display text-3xl">{s.name}</div>
-                <div className="mt-0.5 text-xs text-chalk/75">{s.tagline}</div>
+            <Link key={s.id} href={`/series/${s.slug}`} className="group relative flex flex-col overflow-hidden border border-ink-600 bg-ink-800 transition hover:-translate-y-0.5 hover:border-[color:var(--accent)]" style={{ ["--accent" as string]: s.accent }}>
+              <div className="relative aspect-[1080/495] overflow-hidden bg-ink-700">
+                {s.imageUrl && <Image src={s.imageUrl} alt={s.name} fill priority={i < 3} sizes="(min-width:1024px) 400px, 50vw" className="object-cover transition duration-500 group-hover:scale-[1.05]" />}
+              </div>
+              <div className="flex items-end justify-between gap-3 p-4">
+                <div>
+                  <div className="h-display text-2xl">{s.name}</div>
+                  <div className="mt-0.5 text-xs text-chalk-dim">{s.tagline}</div>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] uppercase tracking-[.14em] accent">Events →</span>
               </div>
               <span className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-accent transition duration-300 group-hover:scale-x-100" />
             </Link>

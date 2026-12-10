@@ -40,7 +40,7 @@ export default async function EventLayout({ children, params }: { children: Reac
   return (
     <div style={{ ["--accent" as string]: accent }}>
       <section className="relative overflow-hidden border-b border-ink-600">
-        <Image src={eventImage(e)} alt="" fill priority sizes="100vw" className="object-cover object-center opacity-55" />
+        <Image src={eventImage(e)} alt="" fill priority sizes="100vw" className="scale-110 object-cover object-center opacity-35 blur-[3px]" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/30" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink to-transparent" />
         <div className="relative h-1.5 stripe" />

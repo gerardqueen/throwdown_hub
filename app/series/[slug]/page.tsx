@@ -16,7 +16,7 @@ export default async function SeriesPage({ params }: { params: Promise<{ slug: s
   return (
     <div style={{ ["--accent" as string]: s.accent }}>
       <section className="relative overflow-hidden border-b border-ink-600">
-        {s.imageUrl && <Image src={s.imageUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-50" />}
+        {s.imageUrl && <Image src={s.imageUrl} alt="" fill priority sizes="100vw" className="scale-110 object-cover opacity-35 blur-[3px]" />}
         <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
         <div className="relative h-1.5 stripe" />
         <Container className="relative flex items-center gap-6 py-16 md:py-24">
