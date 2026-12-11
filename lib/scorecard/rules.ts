@@ -69,10 +69,28 @@ export function parseWithRules(w: { name: string; description: string | null; sc
   else if (rounds && !/as many/.test(lower)) { format = "ROUNDS_FOR_TIME"; repeat = Number(rounds[1]); }
   cap = cap ?? minutes(lower, /(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?)\s*(?:time\s*)?cap/) ?? minutes(lower, /cap[:\s]+(\d+(?:\.\d+)?)\s*min/);
 
-  const rows = text.split("\n")
-    .filter((l) => !/^\s*(for time|amrap|emom|\d+\s*rounds?|time ?cap|\d+\s*min)/i.test(l.trim()))
+  // Lines that describe the workout rather than list a movement
+  const tieLine = text.split("\n").map((l) => l.trim()).find((l) => /^tie-?break/i.test(l));
+  const isMeta = (l: string) => /^\s*(for time|amrap|emom|\d+\s*rounds?|time ?cap|\d+\s*min|tie-?break|score|note)/i.test(l.trim());
+  let rows = text.split("\n")
+    .filter((l) => !isMeta(l))
     .map(parseLine)
     .filter((r): r is ScorecardRow => !!r && r.label.length > 1);
+
+  // Lift workouts written as a sentence: pick out the lift, attempts and partners
+  let attempts: number | null = null;
+  if (format === "MAX_LOAD") {
+    const lift = lower.match(/(clean (?:and|&) jerk|clean|snatch|deadlift|back squat|front squat|overhead squat|thruster|jerk|push press|bench press)(?:\s*\(([^)]+)\))?/);
+    const att = lower.match(/(\d+)\s*attempts?/);
+    attempts = /unlimited attempts/.test(lower) ? 8 : att ? Number(att[1]) : 3;
+    if (lift && (!rows.length || rows.every((r) => r.unit === "other"))) {
+      const name = tidy(lift[1].replace(" and ", " & ")) + (lift[2] ? ` (${lift[2]})` : "");
+      rows = /partner|pair|each athlete/.test(lower)
+        ? [{ label: `Partner A — ${name}`, amount: null, unit: "kg", load: null, note: null }, { label: `Partner B — ${name}`, amount: null, unit: "kg", load: null, note: null }]
+        : [{ label: name, amount: null, unit: "kg", load: null, note: null }];
+    }
+    cap = cap ?? minutes(lower, /(\d+)[-\s]*min(?:ute)?s?\s*window/) ?? minutes(lower, /in\s*(\d+)\s*min/);
+  }
 
   const sections: ScorecardSection[] = [{ name: null, repeat, rows: format === "MAX_LOAD" && rows.length === 0 ? [{ label: w.name, amount: null, unit: "kg", load: null, note: null }] : rows }];
   const sc: Scorecard = {
@@ -81,20 +99,20 @@ export function parseWithRules(w: { name: string; description: string | null; sc
     summary: [
       { FOR_TIME: "For time", ROUNDS_FOR_TIME: `${repeat} rounds for time`, AMRAP: "AMRAP", EMOM: "EMOM", MAX_LOAD: "Max load", OTHER: "Workout" }[format],
       rows.length && format !== "MAX_LOAD" ? `${rows.length} movements` : null,
-      cap ? `${Math.round(cap / 60)} min ${format === "AMRAP" || format === "EMOM" ? "" : "cap"}`.trim() : null,
+      cap ? `${Math.round(cap / 60)} min ${format === "AMRAP" || format === "EMOM" ? "" : format === "MAX_LOAD" ? "window" : "cap"}`.trim() : null,
     ].filter(Boolean).join(" · "),
     timeCapSecs: cap,
     sections,
     totalReps: null,
     recordSplits: format === "FOR_TIME" && rows.length >= 3,
-    tiebreak: w.hasTiebreak ? "Record the time shown when the tiebreak point is reached" : null,
+    tiebreak: tieLine ? tieLine.replace(/^tie-?break\s*[:\-–]?\s*/i, "").replace(/\.$/, "").replace(/^\w/, (c) => c.toUpperCase()) : w.hasTiebreak ? "Record the time shown when the tiebreak point is reached" : null,
     scoreInstructions:
       format === "AMRAP" ? "Total reps completed (rounds + extra reps)" :
-      format === "MAX_LOAD" ? "Heaviest successful lift" :
+      format === "MAX_LOAD" ? (rows.length > 1 ? "Each partner's heaviest successful lift, added together" : "Heaviest successful lift") :
       cap ? `Finish time, or reps completed at the ${Math.round(cap / 60)}:00 cap` : "Finish time",
     divisionNotes: [],
-    teamNote: null,
-    attempts: format === "MAX_LOAD" ? 3 : null,
+    teamNote: /as a pair|partners?|split the work|one (athlete )?working at a time/.test(lower) ? (text.split("\n").find((l) => /pair|partner|split the work/i.test(l)) ?? "").replace(/[:.]\s*$/, "").trim() || null : null,
+    attempts: format === "MAX_LOAD" ? attempts ?? 3 : null,
   };
   sc.totalReps = computeTotalReps(sc);
   return sc;

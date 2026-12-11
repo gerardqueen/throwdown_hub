@@ -44,3 +44,21 @@ test("editable text round-trips", () => {
   assert.equal(back[0].repeat, 3);
   assert.deepEqual(back[0].rows, sc.sections[0].rows);
 });
+
+test("tiebreak line becomes the tiebreak, not a movement", () => {
+  const sc = parseWithRules(W(SAMPLE_DESCRIPTIONS["Event 2 — Chipper"].text, "TIME_CAP_REPS"));
+  assert.equal(sc.sections[0].rows.length, 5);
+  assert.equal(sc.tiebreak, "Time at the end of the toes to bar");
+});
+
+test("lift workouts written as a sentence", () => {
+  const pair = parseWithRules(W(SAMPLE_DESCRIPTIONS["Event 3 — Lift"].text, "LOAD"));
+  assert.deepEqual(pair.sections[0].rows.map((r) => r.label), ["Partner A — Clean & Jerk", "Partner B — Clean & Jerk"]);
+  assert.equal(pair.attempts, 3); assert.equal(pair.timeCapSecs, 360);
+  const sn = parseWithRules(W(SAMPLE_DESCRIPTIONS["Q2 — 1RM Snatch"].text, "LOAD"));
+  assert.equal(sn.sections[0].rows[0].label, "Snatch (squat or power)"); assert.equal(sn.attempts, 8); assert.equal(sn.timeCapSecs, 600);
+});
+
+test("pairs note picked up", () => {
+  assert.ok(parseWithRules(W(SAMPLE_DESCRIPTIONS["Event 1 — Engine"].text)).teamNote?.includes("one athlete working at a time"));
+});
