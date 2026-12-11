@@ -22,6 +22,12 @@ Competition management for functional fitness events, built for **GRAFT Events**
 - Video queue (only after each workout's deadline), embedded YouTube / Vimeo / Drive player
 - Approve, penalise (%) or reject with a note — athlete is emailed; appeals queue to uphold or dismiss
 
+**Judge scorecards (AI)**
+- Saving a workout builds a printable judge scorecard from its description — Claude (default **Opus 5.5**) reads the movements, reps, loads, rounds, cap and tiebreak; without a key a built-in reader handles standard layouts
+- Layout adapts: station checklist with tally boxes, running rep totals and split times (chippers / GRAFT Hybrid), round grids, AMRAP trackers, EMOM sheets, lift-attempt tables
+- Organisers preview and correct it (plain-text editor), then print one A4 card per lane per heat — names, division, heat, lane and bib filled in — or blank cards
+- Also fills in a workout's total reps for "CAP +" scoring
+
 **Organisers**
 - Events (in person or online qualifier, open or invite-only), copy an existing event to create the next edition
 - Divisions (team size, gender, age / combined-age, price, instalments, capacity, competition day, standards)
@@ -65,8 +71,9 @@ Competition management for functional fitness events, built for **GRAFT Events**
    - Developers → Webhooks → *Add endpoint* `https://throwdownhub.com/api/stripe/webhook` with events `checkout.session.completed`, `invoice.paid`, `charge.refunded`, `account.updated`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
    - To host other organisers: Stripe → Connect → enable **Express** accounts.
    - Redeploy. The demo banner disappears and payments are real. Use Stripe test keys first if you want to rehearse.
-7. **Email (optional but recommended)** — create a Resend account, verify the domain, set `RESEND_API_KEY` and `EMAIL_FROM`. Without it, emails are written to the server log.
-8. Log in at `/login` with the admin details → **Organiser**. Check each event, confirm the drafts (see below) and add judges under **Settings → Team**.
+7. **AI scorecards (optional)** — create a key at console.anthropic.com, set `ANTHROPIC_API_KEY` (and a monthly spend limit there). Default model is `claude-opus-5-5`; set `SCORECARD_MODEL=claude-fable-5-2` for the most capable model. Roughly 3p (Opus) to 6p (Fable) per workout read.
+8. **Email (optional but recommended)** — create a Resend account, verify the domain, set `RESEND_API_KEY` and `EMAIL_FROM`. Without it, emails are written to the server log.
+9. Log in at `/login` with the admin details → **Organiser**. Check each event, confirm the drafts (see below) and add judges under **Settings → Team**.
 
 ### Things GRAFT needs to confirm before publishing
 These are seeded as **drafts** or with placeholder numbers because they weren't published yet:

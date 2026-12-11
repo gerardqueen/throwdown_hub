@@ -22,6 +22,13 @@
       "when": 1796924788541,
       "tag": "0002_brand_images",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796981158028,
+      "tag": "0003_scorecards",
+      "breakpoints": true
     }
   ]
 }

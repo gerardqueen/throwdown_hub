@@ -3,7 +3,14 @@ import { requireEventAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { Flash } from "@/components/flash";
 import { Field } from "@/components/ui";
-import { saveWorkout } from "@/app/actions/admin";
+import Link from "next/link";
+import { rebuildScorecard, saveScorecardEdits, saveWorkout } from "@/app/actions/admin";
+import { Chip } from "@/components/ui";
+import { ScorecardSheet } from "@/components/scorecard-sheet";
+import { scorecardToText } from "@/lib/scorecard/rules";
+import { aiEnabled, scorecardModel } from "@/lib/scorecard";
+
+export const maxDuration = 60; // scorecard rebuilds call the AI model
 import { toLocalInput } from "@/lib/format";
 import { formatTime } from "@/lib/scoring";
 
@@ -55,8 +62,66 @@ export default async function WorkoutsAdmin({ params, searchParams }: { params: 
     <div className="space-y-4">
       <Flash msg={sp.msg} />
       {online && <p className="text-sm text-chalk-dim">Athletes see a workout from its release time and can submit until the deadline. Scores stay hidden from the public leaderboard until the deadline passes, then appear in the judging queue.</p>}
-      {ws.map((w) => <WorkoutForm key={w.id} w={w} eventId={id} divisions={divs} online={online} />)}
+      <p className="text-sm text-chalk-dim">
+        Judge scorecards are built automatically from each workout&apos;s description when you save it
+        {aiEnabled() ? <> — read by <b>{scorecardModel()}</b>.</> : <> using the built-in reader (add an ANTHROPIC_API_KEY to have Claude read them).</>} Check the preview, fix anything in &ldquo;Edit scorecard&rdquo;, then print.
+      </p>
+      {ws.map((w) => (
+        <div key={w.id} id={`w-${w.id}`} className="space-y-2">
+          <WorkoutForm w={w} eventId={id} divisions={divs} online={online} />
+          <ScorecardPanel w={w} eventId={id} eventName={event.name} />
+        </div>
+      ))}
       <WorkoutForm eventId={id} divisions={divs} online={online} />
+    </div>
+  );
+}
+
+function ScorecardPanel({ w, eventId, eventName }: { w: W; eventId: string; eventName: string }) {
+  const sc = w.scorecard;
+  const statusTone = w.scorecardStatus === "READY" ? "ok" : w.scorecardStatus === "PENDING" ? "warn" : w.scorecardStatus === "ERROR" ? "bad" : "neutral";
+  return (
+    <div className="ml-4 border-l-2 border-ink-500 pl-4">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="eyebrow">Judge scorecard</span>
+        <Chip tone={statusTone}>{w.scorecardStatus === "PENDING" ? "Building…" : w.scorecardStatus === "READY" ? "Ready" : w.scorecardStatus === "ERROR" ? "Error" : "Not built"}</Chip>
+        {w.scorecardSource && <span className="text-chalk-mute">{w.scorecardSource === "rules" ? "built-in reader" : w.scorecardSource === "manual" ? "edited by organiser" : w.scorecardSource}</span>}
+        <form action={rebuildScorecard} className="ml-auto">
+          <input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="workoutId" value={w.id} />
+          <button className="btn-ghost btn-sm" disabled={!w.description}>{sc ? "Rebuild from description" : "Build scorecard"}</button>
+        </form>
+        {sc && <Link href={`/print/scorecards/${eventId}?w=${w.id}`} className="btn-primary btn-sm">Print scorecards</Link>}
+      </div>
+      {w.scorecardError && <p className="mt-1 text-xs text-warn">{w.scorecardError}</p>}
+      {sc && (
+        <div className="mt-2 grid gap-4 lg:grid-cols-[320px_1fr]">
+          <details className="group">
+            <summary className="cursor-pointer text-xs uppercase tracking-[.12em] text-chalk-dim">Preview</summary>
+            <div className="mt-2 h-[453px] w-[320px] overflow-hidden border border-ink-500 bg-white">
+              <div className="origin-top-left scale-[0.4]"><ScorecardSheet sc={sc} eventName={eventName} /></div>
+            </div>
+          </details>
+          <details>
+            <summary className="cursor-pointer text-xs uppercase tracking-[.12em] text-chalk-dim">Edit scorecard</summary>
+            <form action={saveScorecardEdits} className="mt-2 grid gap-2 md:grid-cols-2">
+              <input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="workoutId" value={w.id} />
+              <Field label="Title"><input name="title" defaultValue={sc.title} className="input" /></Field>
+              <Field label="Layout"><select name="format" defaultValue={sc.format} className="input">
+                <option value="FOR_TIME">For time / chipper / course</option><option value="ROUNDS_FOR_TIME">Rounds for time</option><option value="AMRAP">AMRAP</option><option value="EMOM">EMOM</option><option value="MAX_LOAD">Max lift</option><option value="OTHER">Other</option>
+              </select></Field>
+              <div className="md:col-span-2"><Field label="Summary line"><input name="summary" defaultValue={sc.summary} className="input" /></Field></div>
+              <div className="md:col-span-2"><Field label="Movements" hint="One per line: Movement | amount | reps/m/cal/sec/kg | load | note. Start a block with '# Name x3' for rounds."><textarea name="rows" rows={Math.min(16, 3 + sc.sections.reduce((a, x) => a + x.rows.length + 1, 0))} defaultValue={scorecardToText(sc)} className="input font-mono text-xs" /></Field></div>
+              <Field label="What the judge records"><input name="scoreInstructions" defaultValue={sc.scoreInstructions} className="input" /></Field>
+              <Field label="Tiebreak"><input name="tiebreak" defaultValue={sc.tiebreak ?? ""} className="input" /></Field>
+              <Field label="Team note"><input name="teamNote" defaultValue={sc.teamNote ?? ""} className="input" /></Field>
+              <Field label="Total reps (for CAP + scoring)"><input name="totalReps" type="number" defaultValue={sc.totalReps ?? ""} className="input" /></Field>
+              <div className="md:col-span-2"><Field label="Division notes" hint="One per line — Division: note"><textarea name="divisionNotes" rows={2} defaultValue={sc.divisionNotes.map((d) => `${d.division}: ${d.note}`).join("\n")} className="input text-xs" /></Field></div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="recordSplits" defaultChecked={sc.recordSplits} /> Record split times</label>
+              <div><button className="btn-ghost btn-sm">Save scorecard</button></div>
+            </form>
+          </details>
+        </div>
+      )}
     </div>
   );
 }

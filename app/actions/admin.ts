@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -10,6 +11,9 @@ import { divisionLeaderboard, workoutAppliesTo } from "@/lib/leaderboard";
 import { runInvitations } from "@/lib/invitations";
 import { refundRegistration, stripe, stripeEnabled } from "@/lib/payments";
 import { randomBytes } from "node:crypto";
+import { generateScorecard } from "@/lib/scorecard";
+import { textToSections } from "@/lib/scorecard/rules";
+import { computeTotalReps, type Scorecard } from "@/lib/scorecard/types";
 
 const str = (fd: FormData, k: string) => { const v = fd.get(k); return typeof v === "string" && v.trim() ? v.trim() : null; };
 const int = (fd: FormData, k: string) => { const v = str(fd, k); if (v == null) return null; const n = Math.round(Number(v)); return Number.isFinite(n) ? n : null; };
@@ -169,9 +173,58 @@ export async function saveWorkout(fd: FormData) {
   };
   if (!vals.name) to(back, "Name required");
   if (vals.scoreType === "TIME_CAP_REPS" && !vals.timeCapSecs) to(back, "Capped workouts need a time cap");
-  if (id) await db.update(schema.workouts).set(vals).where(eq(schema.workouts.id, id));
-  else await db.insert(schema.workouts).values({ ...vals, eventId });
-  to(back, "Workout saved");
+  let workoutId = id;
+  let rebuild = true;
+  if (id) {
+    const before = await db.query.workouts.findFirst({ where: eq(schema.workouts.id, id) });
+    // only rebuild the scorecard when something it depends on changed
+    rebuild = !before?.scorecard || before.description !== vals.description || before.name !== vals.name || before.scoreType !== vals.scoreType || before.timeCapSecs !== vals.timeCapSecs || before.divisionIds !== vals.divisionIds;
+    if (rebuild && before?.scorecardSource === "manual") await db.update(schema.workouts).set({ scorecardSource: null }).where(eq(schema.workouts.id, id));
+    await db.update(schema.workouts).set({ ...vals, ...(rebuild ? { scorecardStatus: "PENDING" } : {}) }).where(eq(schema.workouts.id, id));
+  } else {
+    const [row] = await db.insert(schema.workouts).values({ ...vals, eventId, scorecardStatus: "PENDING" }).returning({ id: schema.workouts.id });
+    workoutId = row.id;
+  }
+  if (rebuild && workoutId && vals.description) after(() => generateScorecard(workoutId!).catch((e) => console.error("[scorecard]", e)));
+  else if (rebuild && workoutId) await db.update(schema.workouts).set({ scorecardStatus: "NONE" }).where(eq(schema.workouts.id, workoutId));
+  to(back, rebuild && vals.description ? "Workout saved — scorecard is being built (refresh in a few seconds)" : "Workout saved");
+}
+
+// ── Judge scorecards ──────────────────────────────────────────────────
+export async function rebuildScorecard(fd: FormData) {
+  const eventId = String(fd.get("eventId"));
+  await requireEventAdmin(eventId);
+  const workoutId = String(fd.get("workoutId"));
+  const w = await db.query.workouts.findFirst({ where: eq(schema.workouts.id, workoutId) });
+  if (!w || w.eventId !== eventId) to(`/admin/events/${eventId}/workouts`, "Workout not found");
+  await db.update(schema.workouts).set({ scorecardSource: null }).where(eq(schema.workouts.id, workoutId));
+  await generateScorecard(workoutId);
+  to(`/admin/events/${eventId}/workouts#w-${workoutId}`, "Scorecard rebuilt");
+}
+
+export async function saveScorecardEdits(fd: FormData) {
+  const eventId = String(fd.get("eventId"));
+  await requireEventAdmin(eventId);
+  const workoutId = String(fd.get("workoutId"));
+  const w = await db.query.workouts.findFirst({ where: eq(schema.workouts.id, workoutId) });
+  if (!w?.scorecard || w.eventId !== eventId) to(`/admin/events/${eventId}/workouts`, "Build the scorecard first");
+  const sections = textToSections(String(fd.get("rows") ?? ""));
+  if (!sections.length) to(`/admin/events/${eventId}/workouts#w-${workoutId}`, "Add at least one movement row");
+  const sc: Scorecard = {
+    ...w!.scorecard!,
+    title: str(fd, "title") ?? w!.scorecard!.title,
+    summary: str(fd, "summary") ?? "",
+    format: (str(fd, "format") ?? w!.scorecard!.format) as Scorecard["format"],
+    scoreInstructions: str(fd, "scoreInstructions") ?? "",
+    tiebreak: str(fd, "tiebreak"),
+    teamNote: str(fd, "teamNote"),
+    divisionNotes: (str(fd, "divisionNotes") ?? "").split("\n").map((l) => l.split(":")).filter((p) => p.length > 1 && p[0].trim()).map(([d, ...n]) => ({ division: d.trim(), note: n.join(":").trim() })),
+    recordSplits: bool(fd, "recordSplits"),
+    sections,
+  };
+  sc.totalReps = int(fd, "totalReps") ?? computeTotalReps(sc);
+  await db.update(schema.workouts).set({ scorecard: sc, scorecardSource: "manual", scorecardStatus: "READY", scorecardError: null, scorecardUpdatedAt: new Date(), ...(w!.scoreType === "TIME_CAP_REPS" && sc.totalReps ? { totalReps: sc.totalReps } : {}) }).where(eq(schema.workouts.id, workoutId));
+  to(`/admin/events/${eventId}/workouts#w-${workoutId}`, "Scorecard saved");
 }
 
 // ── Registrations ─────────────────────────────────────────────────────

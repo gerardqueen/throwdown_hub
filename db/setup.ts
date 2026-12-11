@@ -7,6 +7,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { SERIES_BRAND, EVENT_IMAGES } from "./brand";
+import { applyScorecardExamples } from "./apply-scorecard-examples";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -26,10 +27,14 @@ async function main() {
   for (const [slug, url] of Object.entries(EVENT_IMAGES)) {
     await pool.query("update events set hero_image_url = $1 where slug = $2 and hero_image_url is null", [url, slug]);
   }
+  await applyScorecardExamples(pool);
   await pool.end();
   if (rows[0].n === 0) {
     console.log("[setup] empty database — seeding GRAFT calendar…");
     execSync("npx tsx db/seed.ts", { stdio: "inherit", env: process.env });
+    const p2 = new Pool({ connectionString: url, ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false } });
+    await applyScorecardExamples(p2);
+    await p2.end();
   } else {
     console.log("[setup] database already seeded — leaving data alone.");
   }

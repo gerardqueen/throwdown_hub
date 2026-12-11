@@ -12,7 +12,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx db/seed.ts",
     "db:setup": "tsx db/setup.ts",
-    "test": "tsx --test lib/scoring.test.ts",
+    "test": "tsx --test lib/scoring.test.ts lib/scorecard/rules.test.ts",
     "typecheck": "tsc --noEmit",
     "vercel-build": "tsx db/setup.ts && next build"
   },

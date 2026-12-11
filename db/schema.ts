@@ -4,7 +4,7 @@
 
 import { relations } from "drizzle-orm";
 import {
-  boolean, doublePrecision, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, index,
+  boolean, doublePrecision, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, index,
 } from "drizzle-orm/pg-core";
 import { randomBytes } from "node:crypto";
 
@@ -189,6 +189,12 @@ export const workouts = pgTable("workouts", {
   weight: doublePrecision("weight").notNull().default(1),
   // Comma-separated division ids; empty/null = all divisions
   divisionIds: text("division_ids"),
+  // Judge scorecard generated from the description (see lib/scorecard)
+  scorecard: jsonb("scorecard").$type<import("../lib/scorecard/types").Scorecard>(),
+  scorecardStatus: text("scorecard_status").notNull().default("NONE"), // NONE | PENDING | READY | ERROR
+  scorecardSource: text("scorecard_source"), // model id, "rules" or "manual"
+  scorecardError: text("scorecard_error"),
+  scorecardUpdatedAt: ts("scorecard_updated_at"),
 });
 
 export const registrations = pgTable("registrations", {

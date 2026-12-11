@@ -13,6 +13,7 @@ import bcrypt from "bcryptjs";
 import { eq, inArray } from "drizzle-orm";
 import * as s from "./schema";
 import { SERIES_BRAND, EVENT_IMAGES } from "./brand";
+import { applyScorecardExamples } from "./apply-scorecard-examples";
 
 if (existsSync(".env")) {
   for (const line of readFileSync(".env", "utf8").split("\n")) {
@@ -540,6 +541,7 @@ async function main() {
   console.log(`  ${n} invitation rules`);
 
   if (process.env.SEED_DEMO !== "false") await seedDemo(org.id);
+  await applyScorecardExamples(pool);
   console.log("Done.");
   await pool.end();
 }

@@ -24,11 +24,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-screen">
         {!stripeEnabled() && (
-          <div className="bg-warn/90 py-1 text-center font-mono text-[11px] uppercase tracking-[.14em] text-ink">
+          <div className="bg-warn/90 py-1 text-center print:hidden font-mono text-[11px] uppercase tracking-[.14em] text-ink">
             Demo payments mode — add STRIPE_SECRET_KEY to take real payments
           </div>
         )}
-        <header className="sticky top-0 z-40 border-b border-ink-600 bg-ink/90 backdrop-blur">
+        <header className="sticky top-0 z-40 print:hidden border-b border-ink-600 bg-ink/90 backdrop-blur">
           <Container className="flex h-16 items-center justify-between gap-6">
             <Link href="/" className="flex items-center gap-3" aria-label="Throwdown Hub home">
               <Logo />
@@ -57,8 +57,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/events">Events</Link><Link href="/events?view=results">Results</Link><Link href="/shop">Shop</Link><Link href="/dashboard">My comps</Link>
           </nav>
         </header>
-        <main className="pb-24">{children}</main>
-        <footer className="border-t border-ink-600 py-10 text-sm text-chalk-dim">
+        <main className="pb-24 print:pb-0">{children}</main>
+        <footer className="border-t border-ink-600 py-10 print:hidden text-sm text-chalk-dim">
           <Container className="flex flex-wrap items-start justify-between gap-6">
             <div>
               <Logo small />

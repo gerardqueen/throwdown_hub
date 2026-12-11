@@ -42,7 +42,10 @@ export default async function HeatsAdmin({ params, searchParams }: { params: Pro
                 <div key={h.id} className="card p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div><div className="font-semibold">{h.name}</div><div className="text-xs text-chalk-dim">{fmtDateTime(h.startsAt)}{h.workout ? ` · ${h.workout.name}` : ""}</div></div>
-                    <form action={deleteHeats}><input type="hidden" name="eventId" value={id} /><input type="hidden" name="heatId" value={h.id} /><button className="text-xs text-chalk-mute hover:text-bad">Remove</button></form>
+                    <div className="flex items-center gap-3">
+                      {h.workout?.scorecard && <a href={`/print/scorecards/${id}?w=${h.workoutId}&heat=${h.id}`} className="text-xs accent hover:underline">Scorecards</a>}
+                      <form action={deleteHeats}><input type="hidden" name="eventId" value={id} /><input type="hidden" name="heatId" value={h.id} /><button className="text-xs text-chalk-mute hover:text-bad">Remove</button></form>
+                    </div>
                   </div>
                   <ol className="mt-2 text-xs">{h.slots.sort((a, b) => a.lane - b.lane).map((s) => <li key={s.id}><span className="font-mono text-chalk-mute">L{s.lane}</span> {s.registration.teamName ?? `${s.registration.captain.firstName} ${s.registration.captain.lastName}`}</li>)}</ol>
                 </div>

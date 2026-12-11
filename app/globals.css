@@ -56,3 +56,12 @@ body > * { position: relative; z-index: 1; }
 .stripe {
   background-image: repeating-linear-gradient(-45deg, var(--accent) 0 10px, transparent 10px 20px);
 }
+
+/* Printable judge scorecards */
+@page { size: A4; margin: 0; }
+@media print {
+  html, body { background: #fff !important; }
+  body::before { display: none; }
+  .scorecard-sheet { break-after: page; page-break-after: always; margin: 0 !important; }
+  .scorecard-sheet:last-child { break-after: auto; page-break-after: auto; }
+}
