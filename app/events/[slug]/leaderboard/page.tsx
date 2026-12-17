@@ -42,7 +42,7 @@ export default async function Leaderboard({ params, searchParams }: { params: Pr
       {data.rows.length === 0 ? (
         <Empty>No confirmed entries in {div.name} yet.</Empty>
       ) : (
-        <LeaderboardTable initial={JSON.parse(JSON.stringify(data))} pollUrl={`/api/leaderboard/${e.id}/${div.id}`} live={live} highlight={mine} method={e.scoringMethod} />
+        <LeaderboardTable initial={JSON.parse(JSON.stringify(data))} pollUrl={`/api/leaderboard/${e.id}/${div.id}${admin ? "?view=organiser" : ""}`} live={live} highlight={mine} method={e.scoringMethod} />
       )}
     </div>
   );

@@ -108,7 +108,7 @@ Sample athlete logins: `demo1@example.com` … `demo24@example.com`, password `d
 | `lib/gym-incentive.ts` | Free-entry codes for gyms |
 | `app/actions/*` | Server actions (auth, registration, athlete, judge, admin) |
 | `app/api/stripe/webhook` | Payment fulfilment |
-| `app/api/cron/invitations` | Hourly invitation expiry (configured in `vercel.json`) |
+| `app/api/cron/invitations` | Daily invitation expiry at 06:00 UTC (`vercel.json`; Vercel's free plan allows one run a day, so an expired invite can take up to a day to pass on) |
 
 ## Notes
 - Times are entered and shown in UK time (Europe/London).

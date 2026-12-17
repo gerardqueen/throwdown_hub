@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { db, schema } from "./db";
 import { divisionLeaderboard } from "./leaderboard";
-import { sendEmail, link } from "./email";
+import { sendEmail, link, esc } from "./email";
 import { fmtDate, ordinal } from "./format";
 
 // Qualifier → Finals invitations.
@@ -97,7 +97,7 @@ async function createInvitation(p: { fromEventId: string; toEvent: typeof schema
   const div = await db.query.divisions.findFirst({ where: eq(schema.divisions.id, p.toDivisionId) });
   if (reg && div) {
     await sendEmail(reg.captain.email, `You've qualified for ${p.toEvent.name}`,
-      `<p>Hi ${reg.captain.firstName},</p><p>You finished <b>${ordinal(p.rank)}</b> in the qualifiers${reg.teamName ? ` with <b>${reg.teamName}</b>` : ""} and have been invited to <b>${div.name}</b> at <b>${p.toEvent.name}</b>.</p>
+      `<p>Hi ${esc(reg.captain.firstName)},</p><p>You finished <b>${ordinal(p.rank)}</b> in the qualifiers${reg.teamName ? ` with <b>${esc(reg.teamName)}</b>` : ""} and have been invited to <b>${div.name}</b> at <b>${p.toEvent.name}</b>.</p>
        <p>Accept your place by <b>${fmtDate(expiresAt, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</b> — after that it passes to the next athlete on the leaderboard.</p>
        <p>${link(`/invitations/${inv.token}`, "View invitation")}</p>`);
   }
