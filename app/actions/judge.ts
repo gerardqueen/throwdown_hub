@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requireUser, canJudgeOrg } from "@/lib/auth";
-import { sendEmail, link } from "@/lib/email";
+import { sendEmail, link, esc } from "@/lib/email";
 
 async function load(scoreId: string) {
   const user = await requireUser("/judge");
@@ -26,8 +26,8 @@ export async function reviewScore(fd: FormData) {
   if (status !== "APPROVED") {
     const r = score.registration;
     await sendEmail(r.captain.email, `${score.workout.name}: your score was ${status === "PENALISED" ? "penalised" : "not accepted"}`,
-      `<p>Hi ${r.captain.firstName},</p><p>The judges reviewed your <b>${score.workout.name}</b> submission for <b>${r.event.name}</b>.</p>
-       <p><b>${status === "PENALISED" ? `Penalty: ${Math.round(pct * 100)}%` : "Score rejected"}</b><br/>${note}</p>
+      `<p>Hi ${esc(r.captain.firstName)},</p><p>The judges reviewed your <b>${score.workout.name}</b> submission for <b>${r.event.name}</b>.</p>
+       <p><b>${status === "PENALISED" ? `Penalty: ${Math.round(pct * 100)}%` : "Score rejected"}</b><br/>${esc(note)}</p>
        <p>You have ${r.event.appealWindowHours} hours to appeal.</p><p>${link(`/dashboard/registrations/${r.id}`, "View & appeal")}</p>`);
   }
   redirect(String(fd.get("next") || "/judge"));
@@ -44,6 +44,6 @@ export async function resolveAppeal(fd: FormData) {
     judgeId: user.id,
   }).where(eq(schema.scores.id, score.id));
   await sendEmail(score.registration.captain.email, `Appeal ${upheld ? "upheld" : "dismissed"} — ${score.workout.name}`,
-    `<p>Your appeal for <b>${score.workout.name}</b> was <b>${upheld ? "upheld — the penalty has been removed" : "dismissed — the original decision stands"}</b>.</p>${note ? `<p>${note}</p>` : ""}`);
+    `<p>Your appeal for <b>${score.workout.name}</b> was <b>${upheld ? "upheld — the penalty has been removed" : "dismissed — the original decision stands"}</b>.</p>${note ? `<p>${esc(note)}</p>` : ""}`);
   redirect("/judge?tab=appeals");
 }

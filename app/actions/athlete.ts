@@ -9,7 +9,7 @@ import { findOrCreateGym } from "@/lib/registration";
 import { parseTime } from "@/lib/scoring";
 import { workoutAppliesTo, workoutIsReleased } from "@/lib/leaderboard";
 import { hasLateUnlock, startLateFeeCheckout } from "@/lib/payments";
-import { sendEmail, link } from "@/lib/email";
+import { sendEmail, link, esc } from "@/lib/email";
 import { declineInvitation } from "@/lib/invitations";
 import { startRegistrationCheckout } from "@/lib/payments";
 
@@ -137,7 +137,7 @@ export async function updateTeammate(fd: FormData) {
   const token = newId();
   await db.update(schema.teamMembers).set({ name, email, userId: existingUser?.id ?? null, accepted: false, inviteToken: token })
     .where(and(eq(schema.teamMembers.registrationId, reg.id), eq(schema.teamMembers.slot, slot)));
-  await sendEmail(email, `${user.firstName} added you to ${reg.teamName ?? "their team"} — ${reg.event.name}`, `<p>Hi ${name.split(" ")[0]},</p><p>You've been added to <b>${reg.teamName}</b> in <b>${reg.division.name}</b>.</p><p>${link(`/team-invite/${token}`, "Join the team")}</p>`);
+  await sendEmail(email, `${user.firstName} added you to ${reg.teamName ?? "their team"} — ${reg.event.name}`, `<p>Hi ${esc(name.split(" ")[0])},</p><p>You've been added to <b>${esc(reg.teamName)}</b> in <b>${reg.division.name}</b>.</p><p>${link(`/team-invite/${token}`, "Join the team")}</p>`);
   redirect(back(reg.id, "?saved=1"));
 }
 

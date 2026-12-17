@@ -23,6 +23,11 @@ export async function sendEmail(to: string, subject: string, bodyHtml: string) {
   }
 }
 
+/** Escape text people typed (names, team names, judge notes) before it goes into an email's HTML. */
+export function esc(v: unknown) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
 export function link(path: string, label: string) {
   return `<a href="${APP_URL()}${path}" style="display:inline-block;background:#FF5A1F;color:#0B0B0C;padding:12px 20px;font-weight:700;text-decoration:none;text-transform:uppercase;letter-spacing:.04em">${label}</a>`;
 }

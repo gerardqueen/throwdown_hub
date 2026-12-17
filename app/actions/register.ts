@@ -4,7 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { startRegistrationCheckout } from "@/lib/payments";
-import { sendEmail, link } from "@/lib/email";
+import { sendEmail, link, esc } from "@/lib/email";
 import { ageOn } from "@/lib/format";
 import { regState, findOrCreateGym, validateCode, applyDiscount } from "@/lib/registration";
 
@@ -99,7 +99,7 @@ export async function register(fd: FormData) {
     const u = await db.query.users.findFirst({ where: eq(schema.users.email, m.email) });
     if (u) await db.update(schema.teamMembers).set({ userId: u.id }).where(eq(schema.teamMembers.id, m.id));
     await sendEmail(m.email, `${user.firstName} added you to ${teamName} — ${event.name}`,
-      `<p>Hi ${m.name.split(" ")[0]},</p><p>${user.firstName} ${user.lastName} has entered you in <b>${division.name}</b> at <b>${event.name}</b> as part of <b>${teamName}</b>.</p><p>Confirm your spot and fill in your athlete details:</p><p>${link(`/team-invite/${m.inviteToken}`, "Join the team")}</p>`);
+      `<p>Hi ${esc(m.name.split(" ")[0])},</p><p>${esc(user.firstName)} ${esc(user.lastName)} has entered you in <b>${division.name}</b> at <b>${event.name}</b> as part of <b>${esc(teamName)}</b>.</p><p>Confirm your spot and fill in your athlete details:</p><p>${link(`/team-invite/${m.inviteToken}`, "Join the team")}</p>`);
   }
 
   const url = await startRegistrationCheckout(reg.id);
